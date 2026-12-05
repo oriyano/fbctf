@@ -1,0 +1,9 @@
+name: snmpd-community
+description: SNMP agent with a guessable read-write community string and a secret in sysDescr.
+tags: [network, snmp, misconfiguration]
+inputs:
+  community: {required: true}
+  sys_descr: {default: "Linux device"}
+  sys_location: {default: "Server room"}
+checks:
+  - grep -q rwcommunity /etc/snmp/snmpd.conf

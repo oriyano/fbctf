@@ -1,0 +1,8 @@
+name: sudo-gtfobin
+description: Privilege escalation. Let a user run one binary as root without a password (GTFOBins-style escape).
+tags: [privesc, linux, misconfiguration]
+inputs:
+  username: {required: true}
+  binary: {default: /usr/bin/vim.tiny, description: "absolute path, e.g. /usr/bin/find, /usr/bin/less"}
+checks:
+  - test -f "/etc/sudoers.d/80-gtfo-$USERNAME"

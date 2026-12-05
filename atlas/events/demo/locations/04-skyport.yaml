@@ -1,0 +1,38 @@
+id: skyport
+name: Skyport
+position: [1420, 820]
+title: Departures board
+difficulty: easy
+tags: [network, snmp]
+unlock_after: [field-office]
+briefing: >
+  The airport's flight information displays are managed over the network.
+  Find out how they are managed and what that management channel gives away.
+machines:
+  - id: fids
+    name: fids-01.skyport.local
+    os: linux
+    source: {type: blueprint, blueprint: skyport-fids}
+    checklist:
+      - id: udp
+        category: recon
+        title: Find the management protocol
+        type: answer
+        question: Which UDP-based management protocol is exposed?
+        answer: {any_of: [snmp, snmpv1, snmpv2c]}
+        points: 30
+      - id: community
+        category: initial-access
+        title: Guess the community string
+        type: answer
+        question: What read-write community string works?
+        answer: {exact: "{{community}}"}
+        points: 40
+        requires: [udp]
+      - id: config-flag
+        category: loot
+        title: Read the flag from the device description
+        type: flag
+        flag: {var: fids_flag}
+        points: 60
+        requires: [community]

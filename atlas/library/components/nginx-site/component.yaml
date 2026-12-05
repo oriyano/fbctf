@@ -1,0 +1,10 @@
+name: nginx-site
+description: Serve a static site with nginx on a chosen port, optionally with directory listings on.
+tags: [web, linux]
+inputs:
+  port: {default: "80"}
+  root: {default: /var/www/html}
+  autoindex: {default: "false", description: "true leaves directory listings on (a common misconfiguration)"}
+  title: {default: "Welcome"}
+checks:
+  - systemctl is-enabled nginx

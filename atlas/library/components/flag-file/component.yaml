@@ -1,0 +1,10 @@
+name: flag-file
+description: Write a flag (or any secret string) to a file with a given owner and mode.
+tags: [loot]
+inputs:
+  file_path: {required: true}
+  value: {required: true}
+  owner: {default: root}
+  mode: {default: "0400"}
+checks:
+  - test -s "$FILE_PATH"

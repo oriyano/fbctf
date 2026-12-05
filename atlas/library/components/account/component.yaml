@@ -1,0 +1,10 @@
+name: account
+description: Create a local Linux user with a password and an optional sudo rule.
+tags: [linux, accounts]
+inputs:
+  name: {required: true, description: login name}
+  password: {required: true, description: plaintext password (hashed on the target)}
+  login_shell: {default: /bin/bash}
+  sudo: {default: "none", description: "none | all | nopasswd-all"}
+checks:
+  - id "$NAME"

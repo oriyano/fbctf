@@ -1,0 +1,11 @@
+id: skyport-fids
+description: Flight information display controller managed over SNMP with a guessable community.
+base: images:debian/12
+kind: container
+vars:
+  community: {pick: [private, manager, admin, skyport]}
+  fids_flag: {flag: {}}
+steps:
+  - use: snmpd-community
+    with: {community: "{{community}}", sys_location: "Terminal 1, gate controller",
+           sys_descr: "FIDS controller v2.3 build {{fids_flag}}"}

@@ -1,0 +1,50 @@
+id: grid-control
+name: Grid Control
+position: [900, 700]
+title: Lights out
+difficulty: hard
+tags: [ot, windows, pivoting]
+unlock_after: [harbour, savings-bank]
+completion_bonus: 250
+briefing: >
+  The city's power distribution is supervised from an engineering workstation
+  that talks to a historian server. Compromise the historian, pivot to the
+  workstation, and prove you could have issued a breaker command. Two machines,
+  one objective.
+machines:
+  - id: historian
+    name: historian.grid.local
+    os: linux
+    source: {type: image, image: atlas-grid-historian}
+    checklist:
+      - id: foothold
+        category: initial-access
+        title: Gain a foothold on the historian
+        type: flag
+        flag: {static: "flag{historian_has_history}"}
+        points: 150
+      - id: creds
+        category: loot
+        title: Recover the workstation credentials
+        type: answer
+        question: Which username does the historian use to reach the workstation?
+        answer: {exact: "eng_ops"}
+        points: 100
+        requires: [foothold]
+  - id: eng-ws
+    name: ews01.grid.local
+    os: windows
+    source: {type: image, image: atlas-grid-ews, cores: 2, memory_mb: 4096}
+    checklist:
+      - id: admin
+        category: privesc
+        title: Become local administrator
+        type: flag
+        flag: {static: "flag{breaker_ready}"}
+        points: 250
+      - id: evidence
+        category: reporting
+        title: Show the breaker command you would have sent
+        type: manual
+        description: Paste the command or screenshot description. A judge reviews it.
+        points: 100

@@ -1,0 +1,39 @@
+id: savings-bank
+name: Meridian Savings
+position: [1120, 360]
+title: Statements on demand
+difficulty: medium
+tags: [web, sqli]
+unlock_after: [field-office]
+briefing: >
+  Meridian Savings lets customers download statements through a shiny new web
+  portal. The bank's auditors want to know whether one customer can read
+  another's data, and how far an attacker could go from there.
+machines:
+  - id: bank-web
+    name: portal.meridiansavings.local
+    os: linux
+    source: {type: image, image: atlas-bank-portal}
+    checklist:
+      - id: login-bypass
+        category: initial-access
+        title: Bypass the customer login
+        type: flag
+        flag: {static: "flag{or_1_equals_1_still_works}"}
+        points: 75
+      - id: dbms
+        category: recon
+        title: Identify the database engine
+        type: answer
+        question: Which database engine backs the portal?
+        answer: {any_of: [mysql, mariadb]}
+        points: 25
+      - id: admin-hash
+        category: loot
+        title: Crack the administrator's password
+        type: answer
+        question: What is the admin account's plaintext password?
+        answer: {exact: "tidewater1987", case_sensitive: true}
+        points: 100
+        requires: [login-bypass]
+        hints: [{text: "rockyou.txt is on your Kali in /usr/share/wordlists.", cost: 20}]

@@ -1,0 +1,14 @@
+name: erlang-ssh-preauth-rce
+description: >
+  Erlang/OTP SSH daemon vulnerable to CVE-2025-32433 (unauthenticated RCE via
+  connection-protocol messages sent before authentication). Builds a pinned
+  vulnerable OTP release from source at image build time (slow, about 10 min,
+  once), then runs a minimal daemon as a systemd service.
+tags: [ssh, cve, rce, linux]
+inputs:
+  port: {default: "2222"}
+  otp_version: {default: "26.2.5.10", description: "must be < 26.2.5.11 (or < 27.3.3 / 25.3.2.20) to stay vulnerable"}
+  run_as: {default: root, description: "account the daemon runs as; the shell you land is this user"}
+checks:
+  - test -x /opt/otp/bin/erl
+  - systemctl is-enabled erlang-sshd

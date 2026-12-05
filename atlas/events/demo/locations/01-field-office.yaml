@@ -1,0 +1,40 @@
+id: field-office
+name: Field Office
+position: [430, 360]       # pixels on the map image (x, y)
+title: Intake portal
+difficulty: easy
+tags: [web, tutorial]
+briefing: >
+  Your first assignment is the agency's own intake portal, stood up in a hurry
+  last week. Get comfortable with your Kali client: find what is listening,
+  identify the software, and recover the flag left in the web root.
+machines:
+  - id: intake-web
+    name: intake.meridian.local
+    os: linux
+    source: {type: blueprint, blueprint: intake-web}
+    checklist:
+      - id: ports
+        category: recon
+        title: Enumerate listening services
+        type: answer
+        question: Which TCP port serves the intake web application?
+        answer: {exact: "{{http_port}}"}   # filled from the blueprint var
+        points: 25
+        hints: [{text: "Scan all 65535 ports, not just the top 1000.", cost: 5}]
+      - id: server
+        category: recon
+        title: Fingerprint the web server
+        type: answer
+        question: Which web server software (name only) runs the portal?
+        answer: {any_of: [nginx, "nginx/1.22.1"]}
+        points: 25
+        requires: [ports]
+      - id: webroot-flag
+        category: loot
+        title: Recover the flag from the web root
+        type: flag
+        flag: {var: web_flag}
+        points: 50
+        requires: [ports]
+        hints: [{text: "Directory listings are sometimes left on.", cost: 10}]

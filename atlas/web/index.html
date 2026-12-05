@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Atlas Range</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◎</span>
+      <div><div id="ev-title">Atlas Range</div><div id="ev-sub" class="muted"></div></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="kali" id="kali">
+      <span class="dot" id="kali-dot"></span>
+      <div>
+        <div class="label">Your Kali client</div>
+        <div class="muted small" id="kali-text">not started</div>
+      </div>
+      <button id="kali-btn" class="btn ghost">Start Kali</button>
+    </div>
+    <div class="score"><div class="label">Score</div><div id="score">0</div></div>
+    <div class="who" id="who"></div>
+  </header>
+
+  <main>
+    <div id="map"></div>
+    <aside class="side">
+      <section>
+        <h3>Locations</h3>
+        <ul id="loc-list" class="loc-list"></ul>
+      </section>
+      <section>
+        <h3>Leaderboard</h3>
+        <ol id="board" class="board"></ol>
+      </section>
+      <section class="legend">
+        <span><i class="pin locked"></i>Locked</span>
+        <span><i class="pin available"></i>Open</span>
+        <span><i class="pin active"></i>Running</span>
+        <span><i class="pin in_progress"></i>In progress</span>
+        <span><i class="pin completed"></i>Completed</span>
+      </section>
+    </aside>
+  </main>
+
+  <!-- sign in -->
+  <div class="overlay" id="login" hidden>
+    <form class="card narrow" id="login-form">
+      <h2>Join the operation</h2>
+      <p class="muted">Pick a callsign. You'll get one Kali Linux client for the whole event.</p>
+      <input id="login-name" placeholder="callsign" autocomplete="off" required minlength="2" maxlength="32" pattern="[A-Za-z0-9_.\-]+">
+      <div class="err" id="login-err"></div>
+      <button class="btn primary" type="submit">Enter</button>
+    </form>
+  </div>
+
+  <!-- location dialog: briefing, then launch, then checklist -->
+  <div class="overlay" id="dlg" hidden>
+    <div class="card wide" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+      <button class="close" id="dlg-close" aria-label="Close">×</button>
+      <div class="eyebrow" id="dlg-loc"></div>
+      <h2 id="dlg-title"></h2>
+      <div class="chips" id="dlg-chips"></div>
+      <div id="dlg-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="vendor/leaflet.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

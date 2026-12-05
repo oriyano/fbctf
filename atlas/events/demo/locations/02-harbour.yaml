@@ -1,0 +1,64 @@
+id: harbour
+name: Harbour Authority
+position: [300, 640]
+title: The pre-auth handshake
+difficulty: medium
+tags: [ssh, cve, privesc]
+unlock_after: [field-office]
+briefing: >
+  The harbour's cargo-tracking server exposes an SSH daemon built on an unusual
+  runtime, on a non-standard port. Intelligence suggests a critical flaw lets a
+  crafted handshake run commands before authentication. Get a foothold, then
+  find your way to root. Your flags are generated for you alone.
+machines:
+  - id: harbour-ssh
+    name: cargo.harbour.local
+    os: linux
+    source: {type: blueprint, blueprint: harbour-ssh}
+    checklist:
+      - id: ssh-port
+        category: recon
+        title: Find the SSH service
+        type: answer
+        question: Which TCP port is the SSH daemon on?
+        answer: {exact: "{{ssh_port}}"}
+        points: 20
+      - id: ssh-impl
+        category: recon
+        title: Identify the SSH implementation
+        type: answer
+        question: Which runtime platform is the SSH server built on?
+        answer: {any_of: [erlang, "erlang/otp", otp]}
+        points: 30
+        requires: [ssh-port]
+      - id: cve
+        category: research
+        title: Name the vulnerability
+        type: answer
+        question: Which CVE gives pre-authentication RCE here?
+        answer: {regex: "^CVE-2025-32433$"}
+        points: 40
+        requires: [ssh-impl]
+        hints: [{text: "Search advisories from spring 2025 for the runtime you identified.", cost: 15}]
+      - id: user-flag
+        category: initial-access
+        title: Land a shell and take the user flag
+        type: flag
+        flag: {var: user_flag}
+        points: 100
+        requires: [cve]
+      - id: root-flag
+        category: privesc
+        title: Escalate to root
+        type: flag
+        flag: {var: root_flag}
+        points: 150
+        requires: [user-flag]
+        hints: [{text: "Check what you may run with sudo, then look it up on GTFOBins.", cost: 30}]
+      - id: report
+        category: reporting
+        title: Write the remediation note
+        type: manual
+        description: Two or three sentences a harbour sysadmin could act on today.
+        points: 50
+        required: false

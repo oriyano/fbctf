@@ -1,0 +1,12 @@
+name: kali-desktop
+description: >
+  Kali desktop in the browser: XFCE on a VNC server, served by noVNC on port
+  6080 for the platform to proxy. Installs the default Kali tool set.
+tags: [kali, client]
+os: [kali]
+inputs:
+  user: {default: kali}
+  password: {default: kali, description: "desktop/sudo password; the console is only reachable through the platform"}
+  metapackage: {default: kali-linux-default}
+checks:
+  - systemctl is-enabled atlas-novnc

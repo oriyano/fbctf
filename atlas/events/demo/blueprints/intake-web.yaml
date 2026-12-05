@@ -1,0 +1,15 @@
+id: intake-web
+description: The agency's intake portal. nginx on a random high port with directory listings left on.
+base: images:debian/12
+kind: container
+vars:
+  http_port: {port: [8000, 8999]}          # per event: baked into the image
+  backup_dir: {pick: [backup, old, bak, archive]}
+  web_flag: {flag: {}}                     # per player: written at launch
+steps:
+  - use: nginx-site
+    with: {port: "{{http_port}}", autoindex: "true", title: "Meridian Intake"}
+  - use: flag-file
+    with: {file_path: "/var/www/html/{{backup_dir}}/flag.txt", value: "{{web_flag}}", owner: www-data, mode: "0444"}
+checks:
+  - grep -q "{{web_flag}}" /var/www/html/{{backup_dir}}/flag.txt

@@ -1,0 +1,34 @@
+# Demo event pack. Copy this directory to make your own event.
+id: port-meridian
+title: Operation Port Meridian
+subtitle: Assess the city's critical infrastructure, one site at a time.
+
+map:
+  type: image            # or: type: geo (real-world tiles, positions are [lat, lon])
+  image: maps/meridian.svg
+  width: 1600
+  height: 1000
+
+scoring:
+  mode: static            # or dynamic: value falls as more players solve an item
+  first_blood_bonus: 30   # first solver of an item gets +30 ...
+  first_blood_decay: 10   # ... second +20, third +10, then nothing
+  completion_bonus: 100   # every required item at a location done
+  wrong_attempt_penalty: 0
+  max_attempts_per_item: 25
+
+kali:
+  image: atlas/kali   # Incus image alias for the player client (see library/blueprints/kali.yaml)
+  cores: 2
+  memory_mb: 4096
+
+orchestrator:
+  driver: mock            # mock (no VMs, for demos) | incus
+  options:
+    boot_seconds: 3       # mock only
+    # remote: lab       # incus remote; omit for the local daemon
+
+limits:
+  max_active_locations: 2
+  target_ttl_minutes: 120
+  resets_per_location: 5

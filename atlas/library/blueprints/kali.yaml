@@ -1,0 +1,8 @@
+id: kali
+description: The player's Kali client. Built once per event; one instance per player, kept all event.
+base: images:kali
+kind: vm            # a full VM: raw sockets, VPN tools and kernel modules behave as on a laptop
+cores: 2
+memory_mb: 4096
+steps:
+  - use: kali-desktop

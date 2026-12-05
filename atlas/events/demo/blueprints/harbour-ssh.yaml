@@ -1,0 +1,23 @@
+id: harbour-ssh
+description: >
+  Cargo-tracking server. Erlang/OTP SSH on a random port, vulnerable to
+  pre-auth RCE; the daemon runs as a local user who may run vim as root.
+base: images:debian/12
+kind: container
+vars:
+  ssh_port: {port: [2000, 2999]}
+  user: {pick: [dockmaster, tally, cargoops, pilot]}
+  user_pass: {password: {words: 2}, per: event}   # baked in at build, so the account exists before the daemon
+  user_flag: {flag: {}}
+  root_flag: {flag: {}}
+steps:
+  - use: account
+    with: {name: "{{user}}", password: "{{user_pass}}"}
+  - use: erlang-ssh-preauth-rce
+    with: {port: "{{ssh_port}}", run_as: "{{user}}"}
+  - use: sudo-gtfobin
+    with: {username: "{{user}}", binary: /usr/bin/vim.tiny}
+  - use: flag-file
+    with: {file_path: "/home/{{user}}/user.txt", value: "{{user_flag}}", owner: "{{user}}"}
+  - use: flag-file
+    with: {file_path: /root/root.txt, value: "{{root_flag}}"}
