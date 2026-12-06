@@ -1,6 +1,7 @@
 id: savings-bank
 name: Meridian Savings
-position: [1120, 360]
+position: [1.2834, 103.8511]   # Singapore (city centre; the organisation is fictional)
+zoom: 11
 title: Statements on demand
 difficulty: medium
 tags: [web, sqli]

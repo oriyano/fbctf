@@ -1,13 +1,18 @@
 # Demo event pack. Copy this directory to make your own event.
 id: port-meridian
-title: Operation Port Meridian
-subtitle: Assess the city's critical infrastructure, one site at a time.
+title: Operation Meridian
+subtitle: Five sites, five countries, one Kali client. Assess them one at a time.
 
 map:
-  type: image            # or: type: geo (real-world tiles, positions are [lat, lon])
-  image: maps/meridian.svg
-  width: 1600
-  height: 1000
+  # Real Earth from GIS data. Players switch Street / Topographic / Satellite
+  # and 2D / 3D globe with terrain. Positions below and in locations/ are [lat, lon].
+  center: [30, 20]
+  zoom: 1.6
+  default_layer: satellite
+  default_3d: true
+  # layers:            # optional: replace the open-data defaults with your own
+  #   - {id: street, name: Street, tiles: ["https://tiles.example.org/{z}/{x}/{y}.png"], attribution: "..."}
+  # terrain: null      # disable 3D terrain (the globe still works)
 
 scoring:
   mode: static            # or dynamic: value falls as more players solve an item

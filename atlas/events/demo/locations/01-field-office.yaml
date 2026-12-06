@@ -1,6 +1,7 @@
 id: field-office
 name: Field Office
-position: [430, 360]       # pixels on the map image (x, y)
+position: [46.2044, 6.1432]   # Geneva (city centre; the organisation is fictional)
+zoom: 11
 title: Intake portal
 difficulty: easy
 tags: [web, tutorial]

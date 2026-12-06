@@ -1,6 +1,7 @@
 id: harbour
-name: Harbour Authority
-position: [300, 640]
+name: Meridian Container Terminal
+position: [51.9244, 4.4777]   # Rotterdam (city centre; the organisation is fictional)
+zoom: 11
 title: The pre-auth handshake
 difficulty: medium
 tags: [ssh, cve, privesc]

@@ -4,7 +4,6 @@ An event pack is a directory:
 
     events/<id>/
       event.yaml            # title, map, scoring, kali, orchestrator, limits
-      maps/<file>           # the map image (any SVG/PNG) when map.type == image
       locations/*.yaml      # one file per location: briefing, machines, checklists
 
 Everything a player sees (map, pins, briefings, machines, checklist items,
@@ -28,23 +27,66 @@ class Strict(BaseModel):
 
 
 # --- map ---------------------------------------------------------------------
+# A real Earth map from GIS data, with switchable base layers (street,
+# topographic, satellite) and a 3D globe with terrain. Locations are [lat, lon].
+# Defaults use open data that needs no API key; for an event, point the URLs at
+# a provider you have terms with, or at tiles you host yourself (an isolated
+# range may have no internet: see docs/DESIGN.md, "Map data").
 
-class ImageMap(Strict):
-    """A custom picture (city plan, campus, fictional island, network diagram).
-    Pins are placed in image pixel coordinates [x, y] from the top-left."""
-    type: Literal["image"] = "image"
-    image: str
-    width: int
-    height: int
+class BaseLayer(Strict):
+    id: str = Field(pattern=ID)
+    name: str
+    tiles: list[str]                 # XYZ raster tile URL templates
+    attribution: str
+    max_zoom: int = 18
+    tile_size: int = 256
 
 
-class GeoMap(Strict):
-    """A real-world tile map. Pins are [lat, lon]."""
-    type: Literal["geo"]
-    tiles: str = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-    attribution: str = "&copy; OpenStreetMap contributors"
-    center: tuple[float, float] = (20.0, 0.0)
-    zoom: int = 2
+class Terrain(Strict):
+    """Elevation tiles for the 3D view (raster-dem)."""
+    tiles: list[str] = ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"]
+    encoding: Literal["terrarium", "mapbox"] = "terrarium"
+    attribution: str = "Terrain: Mapzen / AWS Open Data (SRTM, GMTED, ETOPO1 and others)"
+    max_zoom: int = 15
+    exaggeration: float = 1.5
+
+
+DEFAULT_LAYERS = [
+    BaseLayer(id="street", name="Street",
+              tiles=["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+              attribution="&copy; OpenStreetMap contributors", max_zoom=19),
+    BaseLayer(id="topo", name="Topographic",
+              tiles=["https://a.tile.opentopomap.org/{z}/{x}/{y}.png",
+                     "https://b.tile.opentopomap.org/{z}/{x}/{y}.png",
+                     "https://c.tile.opentopomap.org/{z}/{x}/{y}.png"],
+              attribution="&copy; OpenStreetMap contributors, SRTM | style &copy; OpenTopoMap (CC-BY-SA)",
+              max_zoom=17),
+    BaseLayer(id="satellite", name="Satellite",
+              tiles=["https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg"],
+              attribution="Sentinel-2 cloudless 2016 by EOX IT Services GmbH "
+                          "(contains modified Copernicus Sentinel data 2016), CC BY 4.0",
+              max_zoom=14),
+]
+
+
+class EarthMap(Strict):
+    center: tuple[float, float] = (25.0, 10.0)   # [lat, lon]
+    zoom: float = 1.6
+    pitch: float = 0
+    bearing: float = 0
+    default_layer: str = "satellite"
+    default_3d: bool = True                      # open on the 3D globe
+    layers: list[BaseLayer] = DEFAULT_LAYERS
+    terrain: Optional[Terrain] = Terrain()       # null disables the 3D terrain
+
+    @model_validator(mode="after")
+    def _default(self):
+        ids = [l.id for l in self.layers]
+        if len(ids) != len(set(ids)):
+            raise ValueError("map layer ids must be unique")
+        if self.default_layer not in ids:
+            raise ValueError(f"map.default_layer {self.default_layer!r} is not one of {ids}")
+        return self
 
 
 # --- checklist ---------------------------------------------------------------
@@ -156,7 +198,8 @@ class Machine(Strict):
 class Location(Strict):
     id: str = Field(pattern=ID)
     name: str
-    position: tuple[float, float]
+    position: tuple[float, float]   # [lat, lon], WGS84
+    zoom: Optional[float] = None    # how close to fly in when opened
     title: str                  # challenge title shown in the dialog
     briefing: str               # markdown-ish text shown before launch
     difficulty: Literal["easy", "medium", "hard", "insane"] = "medium"
@@ -213,7 +256,7 @@ class Event(Strict):
     id: str = Field(pattern=ID)
     title: str
     subtitle: str = ""
-    map: Union[ImageMap, GeoMap] = Field(discriminator="type")
+    map: EarthMap = EarthMap()
     scoring: Scoring = Scoring()
     kali: KaliSpec = KaliSpec()
     orchestrator: OrchestratorSpec = OrchestratorSpec()
@@ -226,6 +269,10 @@ class Event(Strict):
         ids = [l.id for l in self.locations]
         if len(ids) != len(set(ids)):
             raise ValueError("duplicate location ids")
+        for l in self.locations:
+            lat, lon = l.position
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError(f"{l.id}: position must be [lat, lon] in degrees")
         for l in self.locations:
             for dep in l.unlock_after:
                 if dep not in ids:

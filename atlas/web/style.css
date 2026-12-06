@@ -42,18 +42,33 @@ main { position: absolute; top: 64px; bottom: 0; left: 0; right: 0; display: fle
 .pin.active { background: var(--warn); } .pin.in_progress { background: var(--prog); }
 .pin.completed { background: var(--ok); }
 
-/* map markers */
-.marker { display: flex; flex-direction: column; align-items: center; width: max-content; transform: translate(-50%, -38px); white-space: nowrap; cursor: pointer; }
-.marker .bubble { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg);
-  border: 2px solid #021018; box-shadow: 0 2px 8px #0009; }
-.marker .name { margin-top: 6px; padding: 2px 8px; border-radius: 6px; background: #021018cc; font-size: 12px; font-weight: 600; }
+/* map markers: label above a round pin whose stem touches the exact point */
+.marker { display: flex; flex-direction: column; align-items: center; cursor: pointer; white-space: nowrap; }
+.marker .name { margin-bottom: 4px; padding: 2px 8px; border-radius: 6px; background: #021018d9;
+  font-size: 12px; font-weight: 600; color: var(--text); box-shadow: 0 1px 4px #0008; }
+.marker .bubble { position: relative; width: 22px; height: 22px; border-radius: 50%;
+  border: 3px solid #021018; box-shadow: 0 2px 8px #000a; margin-bottom: 10px; }
+.marker .bubble::after { content: ""; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  width: 3px; height: 10px; background: #021018; }
+.marker:hover .bubble, .marker:focus .bubble { transform: scale(1.15); }
+.marker:focus { outline: none; }
 .marker.locked .bubble { background: var(--lock); } .marker.available .bubble { background: var(--accent); }
 .marker.active .bubble { background: var(--warn); animation: pulse 1.6s infinite; }
 .marker.in_progress .bubble { background: var(--prog); } .marker.completed .bubble { background: var(--ok); }
 .marker.locked .name { color: var(--muted); }
-@keyframes pulse { 50% { box-shadow: 0 0 0 10px #fbbf2400; } 0% { box-shadow: 0 0 0 0 #fbbf2499; } }
-.leaflet-container { background: #0b2236; font: inherit; }
-.leaflet-div-icon { background: none; border: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 #fbbf2499; } 70% { box-shadow: 0 0 0 12px #fbbf2400; } }
+#map { position: relative; }
+#map.far .marker .name { visibility: hidden; }
+#map.far .marker:hover .name, #map.far .marker:focus .name { visibility: visible; }
+#map.far .marker:hover { z-index: 10; }
+.layer-switch { position: absolute; z-index: 5; top: 10px; right: 10px; display: flex; gap: 2px; padding: 3px;
+  background: #021018d9; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 4px 14px #0008; }
+.layer-switch button { border: 0; background: none; color: var(--muted); padding: 6px 12px; border-radius: 7px; cursor: pointer; font-weight: 600; }
+.layer-switch button:hover { color: var(--text); }
+.layer-switch button.on { background: var(--accent); color: #021018; }
+.layer-switch button:disabled { opacity: .4; cursor: default; }
+.layer-switch .sep { width: 1px; background: var(--line); margin: 4px 4px; }
+.maplibregl-ctrl-attrib { font-size: 11px; }
 
 /* dialogs */
 .overlay { position: fixed; inset: 0; background: #020a10c0; display: grid; place-items: center; z-index: 2000; }

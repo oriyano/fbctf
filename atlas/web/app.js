@@ -38,36 +38,110 @@
     } catch (err) { $("login-err").textContent = err.message; }
   });
 
-  // --- map -------------------------------------------------------------------
+  // --- map: real Earth (MapLibre GL), street / topo / satellite, 2D or 3D globe ----
+  let is3d = false, layerId = null;
+  const ll = (p) => [p[1], p[0]];   // event pack is [lat, lon]; MapLibre wants [lon, lat]
+
   function buildMap() {
     const m = ev.map;
-    if (m.type === "image") {
-      map = L.map("map", { crs: L.CRS.Simple, minZoom: -2, maxZoom: 2, zoomSnap: 0.25, attributionControl: false });
-      const bounds = [[0, 0], [m.height, m.width]];
-      L.imageOverlay(m.image, bounds).addTo(map);
-      map.fitBounds(bounds); map.setMaxBounds(L.latLngBounds(bounds).pad(0.2));
-    } else {
-      map = L.map("map").setView(m.center, m.zoom);
-      L.tileLayer(m.tiles, { attribution: m.attribution, maxZoom: 18 }).addTo(map);
+    const sources = {}, layers = [];
+    for (const b of m.layers) {
+      sources[`base-${b.id}`] = { type: "raster", tiles: b.tiles, tileSize: b.tile_size,
+                                  maxzoom: b.max_zoom, attribution: b.attribution };
+      layers.push({ id: `base-${b.id}`, type: "raster", source: `base-${b.id}`,
+                    layout: { visibility: "none" } });
     }
+    if (m.terrain) {
+      sources.dem = { type: "raster-dem", tiles: m.terrain.tiles, encoding: m.terrain.encoding,
+                      tileSize: 256, maxzoom: m.terrain.max_zoom, attribution: m.terrain.attribution };
+      // hillshade is shown on the topographic layer and in 3D, to read the relief
+      layers.push({ id: "hillshade", type: "hillshade", source: "dem", layout: { visibility: "none" },
+                    paint: { "hillshade-exaggeration": 0.35, "hillshade-shadow-color": "#0b1a26" } });
+    }
+    map = new maplibregl.Map({
+      container: "map",
+      style: { version: 8, sources, layers, sky: {
+        "sky-color": "#0b2236", "horizon-color": "#4b7da3", "fog-color": "#0b2236",
+        "sky-horizon-blend": 0.6, "horizon-fog-blend": 0.6, "fog-ground-blend": 0.9,
+        "atmosphere-blend": ["interpolate", ["linear"], ["zoom"], 0, 1, 6, 0.6, 9, 0] } },
+      center: ll(m.center), zoom: m.zoom, pitch: m.pitch, bearing: m.bearing,
+      maxPitch: 80, attributionControl: { compact: true },
+    });
+    map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-left");
+    map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+    // at world scale, labels only on hover so nearby pins don't overlap
+    const far = () => $("map").classList.toggle("far", map.getZoom() < 3.5);
+    map.on("zoomend", far); far();
+    map.on("load", () => {
+      setLayer(localStorage.getItem("atlas_layer") || m.default_layer);
+      set3d(localStorage.getItem("atlas_3d") ? localStorage.getItem("atlas_3d") === "1" : m.default_3d);
+    });
+    buildSwitcher();
   }
-  // image pins are [x, y] from the top-left; Leaflet's simple CRS is [y-up, x]
-  const toLatLng = (p) => ev.map.type === "image" ? [ev.map.height - p[1], p[0]] : p;
+
+  function buildSwitcher() {
+    const box = document.createElement("div");
+    box.className = "layer-switch";
+    box.innerHTML = ev.map.layers.map((b) =>
+      `<button data-layer="${esc(b.id)}">${esc(b.name)}</button>`).join("") +
+      `<span class="sep"></span><button data-3d="1" title="3D globe with terrain">3D</button>`;
+    box.querySelectorAll("[data-layer]").forEach((b) => b.onclick = () => setLayer(b.dataset.layer));
+    box.querySelector("[data-3d]").onclick = () => set3d(!is3d);
+    $("map").appendChild(box);
+  }
+
+  function setLayer(id) {
+    if (!ev.map.layers.some((b) => b.id === id)) id = ev.map.default_layer;
+    layerId = id; localStorage.setItem("atlas_layer", id);
+    for (const b of ev.map.layers)
+      map.setLayoutProperty(`base-${b.id}`, "visibility", b.id === id ? "visible" : "none");
+    syncHillshade();
+    document.querySelectorAll(".layer-switch [data-layer]").forEach((b) =>
+      b.classList.toggle("on", b.dataset.layer === id));
+  }
+
+  function set3d(on) {
+    is3d = on && !!ev.map.terrain; localStorage.setItem("atlas_3d", is3d ? "1" : "0");
+    map.setProjection({ type: is3d ? "globe" : "mercator" });
+    map.setTerrain(is3d ? { source: "dem", exaggeration: ev.map.terrain.exaggeration } : null);
+    if (!is3d && map.getPitch() > 0) map.easeTo({ pitch: 0, bearing: 0 });
+    else if (is3d && map.getZoom() > 5 && map.getPitch() < 30) map.easeTo({ pitch: 55 });
+    syncHillshade();
+    const b = document.querySelector(".layer-switch [data-3d]");
+    if (b) { b.classList.toggle("on", is3d); b.disabled = !ev.map.terrain; }
+  }
+
+  function syncHillshade() {
+    if (map.getLayer("hillshade"))
+      map.setLayoutProperty("hillshade", "visibility", (is3d || layerId === "topo") ? "visible" : "none");
+  }
+
+  function flyTo(l) {
+    map.flyTo({ center: ll(l.position), zoom: l.zoom ?? 10, pitch: is3d ? 55 : 0,
+                bearing: is3d ? -20 : 0, speed: 1.4, essential: true });
+  }
 
   function drawLocations() {
     if (!map) buildMap();
     for (const l of ev.locations) {
-      const html = `<div class="marker ${l.state}"><div class="bubble"></div><div class="name">${esc(l.name)}</div></div>`;
-      const icon = L.divIcon({ html, className: "", iconSize: [0, 0] });
-      if (markers[l.id]) markers[l.id].setIcon(icon);
-      else markers[l.id] = L.marker(toLatLng(l.position), { icon, keyboard: true, title: l.name })
-        .addTo(map).on("click", () => openLocation(l.id));
+      if (!markers[l.id]) {
+        const el = document.createElement("div");
+        el.setAttribute("role", "button"); el.tabIndex = 0;
+        el.setAttribute("aria-label", l.name);
+        el.onclick = (e) => { e.stopPropagation(); flyTo(l); openLocation(l.id); };
+        el.onkeydown = (e) => { if (e.key === "Enter") el.onclick(e); };
+        markers[l.id] = new maplibregl.Marker({ element: el, anchor: "bottom" })
+          .setLngLat(ll(l.position)).addTo(map);
+      }
+      const el = markers[l.id].getElement();
+      el.className = `marker ${l.state}`;
+      el.innerHTML = `<div class="name">${esc(l.name)}</div><div class="bubble"></div>`;
     }
     $("loc-list").innerHTML = ev.locations.map((l) =>
       `<li data-id="${esc(l.id)}"><i class="pin ${l.state}"></i>${esc(l.name)}<span class="pts">${l.points}</span></li>`).join("");
     $("loc-list").querySelectorAll("li").forEach((li) => li.onclick = () => {
       const l = ev.locations.find((x) => x.id === li.dataset.id);
-      map.panTo(toLatLng(l.position)); openLocation(l.id);
+      flyTo(l); openLocation(l.id);
     });
   }
 

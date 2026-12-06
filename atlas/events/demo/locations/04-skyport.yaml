@@ -1,6 +1,7 @@
 id: skyport
 name: Skyport
-position: [1420, 820]
+position: [25.2048, 55.2708]   # Dubai (city centre; the organisation is fictional)
+zoom: 11
 title: Departures board
 difficulty: easy
 tags: [network, snmp]

@@ -104,10 +104,9 @@ def create_app(event_dir: Optional[str] = None, db: Optional[str] = None,
     def event(p=Depends(player), g: Game = Depends(game)):
         e = g.event
         return {"id": e.id, "title": e.title, "subtitle": e.subtitle,
-                "map": e.map.model_dump() | ({"image": f"/event-assets/{e.map.image}"}
-                                             if e.map.type == "image" else {}),
+                "map": e.map.model_dump(),
                 "limits": e.limits.model_dump(),
-                "locations": [{"id": l.id, "name": l.name, "position": l.position,
+                "locations": [{"id": l.id, "name": l.name, "position": l.position, "zoom": l.zoom,
                                "title": l.title, "difficulty": l.difficulty, "tags": l.tags,
                                "unlock_after": l.unlock_after,
                                "points": sum(i.points for m in l.machines for i in m.checklist),

@@ -56,10 +56,19 @@ def test_demo_pack_validates():
     assert len(e.locations) == 5
 
 
+def test_map_is_earth_with_switchable_layers(client):
+    h = player(client, "alice")
+    m = client.get("/api/event", headers=h).json()["map"]
+    assert [l["id"] for l in m["layers"]] == ["street", "topo", "satellite"]
+    assert m["terrain"]["encoding"] == "terrarium" and m["default_3d"] is True
+    with pytest.raises(ValueError, match="lat, lon"):
+        Event.model_validate({"id": "x", "title": "x", "locations": [
+            {"id": "a", "name": "a", "position": [200, 0], "title": "a", "briefing": "", "machines": []}]})
+
+
 def test_unlock_cycle_rejected():
     with pytest.raises(ValueError):
-        Event.model_validate({"id": "x", "title": "x", "map": {"type": "image", "image": "m", "width": 1, "height": 1},
-                              "locations": [
+        Event.model_validate({"id": "x", "title": "x", "locations": [
                                   {"id": "a", "name": "a", "position": [0, 0], "title": "a", "briefing": "",
                                    "unlock_after": ["b"], "machines": []},
                                   {"id": "b", "name": "b", "position": [0, 0], "title": "b", "briefing": "",
@@ -162,7 +171,6 @@ def test_active_limit_and_stop(client):
 
 
 def test_assets_do_not_leak_pack_yaml(client):
-    assert client.get("/event-assets/maps/meridian.svg").status_code == 200
     assert client.get("/event-assets/event.yaml").status_code == 404
     assert client.get("/event-assets/locations/01-field-office.yaml").status_code == 404
     assert client.get("/event-assets/../atlas/app.py").status_code == 404

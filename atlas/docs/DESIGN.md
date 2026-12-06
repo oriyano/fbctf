@@ -1,6 +1,7 @@
 # Atlas Range: design and architecture
 
-A modern successor to fbctf and SecGen. Players pick a location on a map, read
+A modern successor to fbctf and SecGen. Players pick a location on a real map of the Earth (street, topographic,
+satellite, or a 3D globe with terrain), read
 that location's challenge, click OK, and the target machine(s) for that
 location start on their own isolated network. Each player has one Kali Linux
 client for the whole event. Every machine has a checklist of what to pentest,
@@ -15,14 +16,14 @@ yet run against a live Incus host.
 
 | | fbctf | SecGen | Atlas |
 |---|---|---|---|
-| Map | Fixed SVG world map, countries are levels | none | Any image (city, campus, fictional island, network diagram) or real-world tiles; pins anywhere |
+| Map | Fixed SVG world map, countries are levels | none | Real Earth from GIS data: street, topographic and satellite layers, 2D or 3D globe with terrain; pins at any [lat, lon] |
 | Challenge | Flag/quiz/"base" level per country | Scenario XML describing VMs | Location = briefing + one or more machines + checklist per machine |
 | Targets | none (players bring their own) | Builds VMs with Vagrant + Puppet, 10 to 40 min each | Incus image built once per event; per-player secrets injected at launch, so launch takes seconds |
 | Attacker client | none | Optional Kali VM inside each scenario | One persistent Kali per player, on their own range network |
 | Scoring | points + first-solver bonus decay + hint penalty | flags only (CTFd export) | fbctf's knobs plus dynamic value, location completion bonus, attempt limits, judged evidence |
 | Randomisation | none | Rich, via generators and module selection | Typed variables per blueprint: event-wide or per player |
 | Authoring | Admin UI, DB rows | XML + Puppet + Ruby generators | Plain YAML + short bash components |
-| Stack | HHVM/Hack, MySQL, memcached (EOL since 2018) | Ruby, Vagrant, Puppet | Python (FastAPI), SQLite/Postgres, Leaflet, Incus |
+| Stack | HHVM/Hack, MySQL, memcached (EOL since 2018) | Ruby, Vagrant, Puppet | Python (FastAPI), SQLite/Postgres, MapLibre GL JS, Incus |
 
 Ideas carried over on purpose: fbctf's first-solver bonus and decay, hint
 penalties, and per-team views; SecGen's per-build randomised flags, reusable
@@ -66,7 +67,7 @@ Code map (`atlas/`):
 | `atlas/drivers/` | `base.py` interface, `mock.py` (no VMs), `incus.py` |
 | `atlas/app.py` | HTTP API, asset serving, admin endpoints |
 | `atlas/cli.py` | `validate`, `components`, `render`, `build`, `serve` |
-| `web/` | Map client (Leaflet, vendored), no build step |
+| `web/` | Map client (MapLibre GL JS 5, vendored, BSD-3), no build step |
 | `library/` | Shared components and blueprints (Kali) |
 | `events/demo/` | Example event: "Operation Port Meridian", 5 locations |
 
@@ -129,8 +130,7 @@ web terminal only) for large classes.
 
 ```
 events/<id>/
-  event.yaml            title, map, scoring, Kali, orchestrator, limits
-  maps/<image>          any SVG/PNG/JPG, or use a geo map with real tiles
+  event.yaml            title, map view and layers, scoring, Kali, orchestrator, limits
   locations/*.yaml      one file per location
   blueprints/*.yaml     how this event's target machines are built
 library/
@@ -147,8 +147,9 @@ A location:
 
 ```yaml
 id: harbour
-name: Harbour Authority
-position: [300, 640]          # pixels on the map image, or [lat, lon] on a geo map
+name: Meridian Container Terminal
+position: [51.9244, 4.4777]   # [lat, lon]
+zoom: 11                      # how close to fly in when the pin is opened
 title: The pre-auth handshake
 difficulty: medium
 tags: [ssh, cve, privesc]
@@ -162,6 +163,54 @@ machines:
     source: {type: blueprint, blueprint: harbour-ssh}   # or {type: image, image: ..., vm: true}
     checklist: [...]
 ```
+
+## 6a. The map: real Earth from GIS data
+
+The player's map is a real Earth rendered by MapLibre GL JS (BSD-3, no API
+key). A switcher on the map changes the base layer between **Street**,
+**Topographic** and **Satellite**, and turns the **3D** view on and off. 3D is
+a globe projection with real elevation (terrain + hillshade): zoom out for the
+whole planet, zoom in and the camera tilts over mountains and coastlines.
+Clicking a pin flies the camera to it, then opens its challenge. The player's
+choice of layer and 2D/3D is remembered in their browser.
+
+Locations are `[lat, lon]` in WGS84, plus an optional `zoom` for the fly-in.
+In `event.yaml` an author sets the opening view (`center`, `zoom`, `pitch`,
+`bearing`), which layer and which projection open first, and can replace any
+layer or the terrain:
+
+```yaml
+map:
+  center: [30, 20]
+  zoom: 1.6
+  default_layer: satellite      # street | topo | satellite | any id you define
+  default_3d: true
+  layers:                       # optional, replaces the defaults below
+    - {id: street, name: Street, tiles: ["https://tiles.example.org/{z}/{x}/{y}.png"],
+       attribution: "&copy; OpenStreetMap contributors", max_zoom: 19}
+  terrain:                      # optional; null turns the 3D terrain off
+    tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"]
+    encoding: terrarium
+    exaggeration: 1.5
+```
+
+### Map data sources and licences
+
+Defaults are open data that need no account, good for development and small
+events. Each public tile server has a fair-use policy, so a large or recurring
+event should use a provider you have terms with, or host the tiles yourself.
+
+| View | Default source | Licence / terms | For production |
+|---|---|---|---|
+| Street | OpenStreetMap standard tiles | Data ODbL; tile server fair-use policy, not for heavy use | Self-host a Protomaps PMTiles extract (single file, OSM data), or a commercial provider |
+| Topographic | OpenTopoMap | CC-BY-SA; donation-run servers, light use only | Self-host OpenTopoMap rendering, or a provider |
+| Satellite | EOX Sentinel-2 cloudless 2016 | CC BY 4.0 (the 2016 mosaic; later years are CC BY-NC-SA) | Self-host the 2016 mosaic, or a provider with a commercial imagery licence |
+| 3D terrain | Mapzen terrain tiles on AWS Open Data (terrarium) | Open data, attribution of SRTM, GMTED, ETOPO1 and others | Same tiles mirrored locally, or Mapterhorn |
+
+Isolated ranges: the map runs in the player's browser, not inside the range,
+so it only needs the platform to reach the tile URLs. For a fully offline
+event, put the tiles behind the platform (a PMTiles file and a terrain tile
+mirror) and point `layers`/`terrain` at them. No code change.
 
 ## 7. Blueprints: the SecGen replacement
 
@@ -248,8 +297,9 @@ leaderboard     total desc, ties to whoever reached it first
 ## 9. Phased roadmap
 
 **Phase 0 (done, this branch):** event pack format, blueprint format,
-component library, game loop, scoring, map UI, mock driver, Incus driver code,
-9 automated tests.
+component library, game loop, scoring, Earth map UI (street, topographic,
+satellite, 3D globe with terrain), mock driver, Incus driver code,
+10 automated tests.
 
 **Phase 1: first real event on one Incus host (2 to 3 weeks)**
 * Stand up Incus, build `atlas/kali` and the demo blueprints, fix what breaks
@@ -258,6 +308,7 @@ component library, game loop, scoring, map UI, mock driver, Incus driver code,
 * Incus network ACLs, restricted client certificate, TTL reaper job.
 * Postgres, proper accounts (local + OIDC), admin pages for evidence and players.
 * Docker Compose for the platform itself.
+* Choose the production map tile sources (section 6a) and self-host them if the range is offline.
 
 **Phase 2: authoring and scale**
 * Authoring UI: map pin placement by click, location/checklist editor, blueprint

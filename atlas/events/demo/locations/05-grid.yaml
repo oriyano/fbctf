@@ -1,6 +1,7 @@
 id: grid-control
 name: Grid Control
-position: [900, 700]
+position: [64.1466, -21.9426]   # Reykjavik (city centre; the organisation is fictional)
+zoom: 11
 title: Lights out
 difficulty: hard
 tags: [ot, windows, pivoting]

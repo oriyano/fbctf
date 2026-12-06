@@ -1,6 +1,7 @@
 # Atlas Range (prototype)
 
-A map-based cyber range: click a location, read its challenge, click OK, and
+A map-based cyber range on a real Earth map (street, topographic, satellite,
+or a 3D globe with terrain): click a location, read its challenge, click OK, and
 your target machine starts on your own isolated network, reachable from your
 own Kali Linux client. Each machine has a pentest checklist; checklist progress
 is scored. Maps, locations, machines, checklists and scoring are YAML files.
@@ -8,8 +9,12 @@ is scored. Maps, locations, machines, checklists and scoring are YAML files.
 A modern successor to fbctf (map + scoring) and SecGen (randomised vulnerable
 machines), on Incus. Design: [docs/DESIGN.md](docs/DESIGN.md).
 
-![Map](docs/img/map.png)
-![Checklist](docs/img/checklist.png)
+![Globe](docs/img/globe.png)
+![3D terrain](docs/img/terrain-3d.png)
+
+(Screenshots taken in a sandbox that cannot reach the street, topographic and
+satellite tile servers, so those layers show labelled placeholders; the 3D
+elevation is real.)
 
 ## Try it (no VMs needed)
 
@@ -32,8 +37,8 @@ believable addresses, but nothing runs. Switch `orchestrator.driver` to
 
 ## Make your own event
 
-Copy `events/demo`, replace `maps/` with your picture, write `locations/*.yaml`
-and `blueprints/*.yaml`, run `validate`. Components available:
+Copy `events/demo`, set the opening view and map layers in `event.yaml`, put
+your locations at real `[lat, lon]` positions in `locations/*.yaml`, write `blueprints/*.yaml`, and run `validate`. Components available:
 `python -m atlas.cli components`.
 
 ## Tests
